@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mytrip.exp-offer.co.kr/sitemap.xml
