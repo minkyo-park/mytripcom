@@ -68,10 +68,14 @@
   /* ---------- Copy to clipboard helper ---------- */
   function copyTextToClipboard(text) {
     if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).then(
-        function () { return true; },
-        function () { return fallbackCopy(text); }
-      );
+      try {
+        return navigator.clipboard.writeText(text).then(
+          function () { return true; },
+          function () { return fallbackCopy(text); }
+        );
+      } catch (err) {
+        return Promise.resolve(fallbackCopy(text));
+      }
     }
     return Promise.resolve(fallbackCopy(text));
   }
@@ -99,16 +103,17 @@
     btn.addEventListener('click', function () {
       var card = btn.closest('.coupon-card');
       var code = (card && card.getAttribute('data-code')) || '';
-      var affiliate = btn.getAttribute('data-affiliate') || 'https://myrealt.rip/ZHkTa7';
       var originalText = btn.textContent;
 
-      // Open affiliate first (synchronously, to avoid popup blockers)
-      try {
-        window.open(affiliate, '_blank', 'noopener,noreferrer');
-      } catch (e) { /* ignore */ }
+      // The anchor opens the destination through the browser's native navigation.
+      // Keep its default action so navigation also works without JavaScript.
 
       if (code) {
-        Promise.resolve(copyTextToClipboard(code)).then(function () {
+        Promise.resolve(copyTextToClipboard(code)).then(function (copied) {
+          if (!copied) {
+            showToast('코드를 복사하지 못했습니다. 표시된 코드를 직접 복사해 주세요.');
+            return;
+          }
           btn.classList.add('is-copied');
           btn.textContent = '복사됨!';
           showToast('할인코드 ' + code + ' 가 복사되었습니다.');
